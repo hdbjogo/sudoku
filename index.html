@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Sudoku</title>
+<meta name="description" content="Sudoku com notas, dicas e recordes. Funciona offline.">
+<meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11141b" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sudoku">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root {
+  --bg: #f4f6fb; --surface: #ffffff; --ink: #1b2232; --muted: #6a7386;
+  --line: #d3d8e4; --thick: #1b2232; --accent: #3563e9; --accent-ink: #ffffff;
+  --peer: #e9edf6; --same: #c8d5fb; --sel: #a9bff7; --user: #2c56d6; --hint: #7a4fd0;
+  --error: #d23a3a; --error-bg: #fbe3e3; --btn: #e8ecf5; --btn-press: #d6dcea;
+  --shadow: 0 1px 2px rgba(20, 30, 60, .08), 0 6px 20px rgba(20, 30, 60, .06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11141b; --surface: #191e29; --ink: #e6e9f1; --muted: #8b93a6;
+    --line: #2b3242; --thick: #a3abbe; --accent: #6f93ff; --accent-ink: #0d1220;
+    --peer: #1f2533; --same: #2b3a63; --sel: #3a4f8c; --user: #8eadff; --hint: #c1a2ff;
+    --error: #ff6b6b; --error-bg: #3a2024; --btn: #222939; --btn-press: #2e3649;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 20px rgba(0, 0, 0, .25);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11141b; --surface: #191e29; --ink: #e6e9f1; --muted: #8b93a6;
+  --line: #2b3242; --thick: #a3abbe; --accent: #6f93ff; --accent-ink: #0d1220;
+  --peer: #1f2533; --same: #2b3a63; --sel: #3a4f8c; --user: #8eadff; --hint: #c1a2ff;
+  --error: #ff6b6b; --error-bg: #3a2024; --btn: #222939; --btn-press: #2e3649;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 20px rgba(0, 0, 0, .25);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 16px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  -webkit-user-select: none; user-select: none; touch-action: manipulation; overscroll-behavior: none;
+}
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+
+/* tamanho do tabuleiro: cabe na largura e deixa espaço para o resto na altura */
+.app {
+  --b: min(calc(100vw - 24px), calc(100dvh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 520px);
+  min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 16px);
+}
+.bar { width: var(--b); min-width: 296px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.info { display: flex; flex-direction: column; min-width: 0; }
+.info .diff { font-weight: 700; font-size: 17px; }
+.info .meta { color: var(--muted); font-size: 13px; }
+.timer { font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 600; }
+.new { background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 9px 16px; border-radius: 999px; }
+.new:active { filter: brightness(.92); }
+
+.board {
+  width: var(--b); height: var(--b); min-width: 296px; min-height: 296px;
+  display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(9, 1fr);
+  background: var(--surface); border: 2px solid var(--thick); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow);
+}
+.cell {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  font-size: calc(var(--b) / 9 * .58); font-weight: 500; color: var(--user); font-variant-numeric: tabular-nums;
+}
+.cell.c8 { border-right: 0; } .cell.r8 { border-bottom: 0; }
+.cell.br { border-right: 2px solid var(--thick); }
+.cell.bb { border-bottom: 2px solid var(--thick); }
+.cell.peer { background: var(--peer); }
+.cell.same { background: var(--same); }
+.cell.sel { background: var(--sel); }
+.cell.given { color: var(--ink); font-weight: 650; }
+.cell.hinted { color: var(--hint); }
+.cell.wrong { color: var(--error); }
+.cell.wrong:not(.sel) { background: var(--error-bg); }
+.cell.pop .v { animation: pop .18s ease-out; }
+@keyframes pop { from { transform: scale(.6); opacity: .3; } }
+.notes { position: absolute; inset: 2px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
+.notes span { display: flex; align-items: center; justify-content: center; font-size: calc(var(--b) / 27 * .86); font-weight: 500; color: var(--muted); line-height: 1; }
+.notes span.hl { color: var(--accent); font-weight: 800; }
+
+.tools { width: var(--b); min-width: 296px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tool { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; border-radius: 12px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.tool svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tool:active { background: var(--btn); }
+.tool.on { color: var(--accent); }
+.tool .tag { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: var(--btn); }
+.tool.on .tag { background: var(--accent); color: var(--accent-ink); }
+
+.pad { width: var(--b); min-width: 296px; display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
+.key {
+  height: 62px; border-radius: 12px; background: var(--btn); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 28px; font-weight: 500; color: var(--accent);
+}
+.key small { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: -2px; }
+.key:active { background: var(--btn-press); }
+.key.done { visibility: hidden; }
+.pad.notes-mode .key { color: var(--muted); }
+
+dialog {
+  border: 0; border-radius: 20px; padding: 22px; width: min(92vw, 380px);
+  background: var(--surface); color: var(--ink); box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
+}
+dialog::backdrop { background: rgba(10, 14, 24, .45); }
+dialog h2 { margin: 0 0 14px; font-size: 20px; }
+.diffs { display: grid; gap: 8px; }
+.diffs button { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-radius: 14px; background: var(--btn); font-weight: 600; }
+.diffs button span { color: var(--muted); font-weight: 500; font-size: 14px; font-variant-numeric: tabular-nums; }
+.diffs button:active { background: var(--btn-press); }
+.opts { margin-top: 18px; display: grid; gap: 4px; }
+.opt { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; }
+.switch { appearance: none; -webkit-appearance: none; width: 46px; height: 28px; border-radius: 999px; background: var(--line); position: relative; transition: background .15s; margin: 0; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(18px); }
+.close { display: block; width: 100%; margin-top: 14px; padding: 12px; border-radius: 14px; color: var(--accent); font-weight: 600; }
+.win { text-align: center; }
+.win .big { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 6px 0 2px; }
+.win p { color: var(--muted); margin: 4px 0 18px; }
+.win .rec { color: var(--accent); font-weight: 700; }
+.primary { display: block; width: 100%; padding: 14px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.busy { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10, 14, 24, .25); color: #fff; font-weight: 600; }
+.busy.on { display: flex; }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="bar">
+    <div class="info">
+      <span class="diff" id="diff">Sudoku</span>
+      <span class="meta" id="meta"></span>
+    </div>
+    <span class="timer" id="timer">00:00</span>
+    <button class="new" id="newBtn">Novo jogo</button>
+  </header>
+
+  <div class="board" id="board" role="grid" aria-label="Tabuleiro"></div>
+
+  <div class="tools">
+    <button class="tool" id="undo"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Desfazer</button>
+    <button class="tool" id="erase"><svg viewBox="0 0 24 24"><path d="M20 20H8.5L3.6 15.1a2 2 0 0 1 0-2.8L12.3 3.6a2 2 0 0 1 2.8 0l5.3 5.3a2 2 0 0 1 0 2.8L12 20"/><path d="m7 10 7 7"/></svg>Apagar</button>
+    <button class="tool" id="notes"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Notas <span class="tag" id="notesTag">off</span></span></button>
+    <button class="tool" id="hint"><svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2Z"/></svg>Dica</button>
+  </div>
+
+  <div class="pad" id="pad"></div>
+</main>
+
+<dialog id="menu">
+  <h2>Novo jogo</h2>
+  <div class="diffs" id="diffs"></div>
+  <div class="opts">
+    <label class="opt">Mostrar erros <input type="checkbox" class="switch" id="optErrors"></label>
+    <label class="opt">Destacar números iguais <input type="checkbox" class="switch" id="optSame"></label>
+  </div>
+  <button class="close" id="menuClose">Continuar jogo</button>
+</dialog>
+
+<dialog id="win" class="win">
+  <h2>Resolvido! 🎉</h2>
+  <div class="big" id="winTime">00:00</div>
+  <p id="winInfo"></p>
+  <button class="primary" id="winNew">Novo jogo</button>
+</dialog>
+
+<div class="busy" id="busy">Gerando…</div>
+
+<script src="sudoku-core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
