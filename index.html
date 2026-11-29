@@ -115,6 +115,14 @@ dialog h2 { margin: 0 0 14px; font-size: 20px; }
 .diffs { display: grid; gap: 8px; }
 .diffs button { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-radius: 14px; background: var(--btn); font-weight: 600; }
 .diffs button span { color: var(--muted); font-weight: 500; font-size: 14px; font-variant-numeric: tabular-nums; }
+.diffs button b { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.diffs button small { color: var(--muted); font-weight: 500; font-size: 12px; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translate(-50%, 20px);
+  background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-weight: 600; font-size: 14px;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; white-space: nowrap; box-shadow: var(--shadow);
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
 .diffs button:active { background: var(--btn-press); }
 .opts { margin-top: 18px; display: grid; gap: 4px; }
 .opt { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; }
@@ -173,6 +181,7 @@ dialog h2 { margin: 0 0 14px; font-size: 20px; }
 </dialog>
 
 <div class="busy" id="busy">Gerando…</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="sudoku-core.js"></script>
 <script src="app.js"></script>
