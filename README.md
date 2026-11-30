@@ -1,4 +1,4 @@
-# Sudoku
+# Sudoku do Ik
 
 Sudoku em web app (PWA): instala no iPhone pelo Safari → Compartilhar → **Adicionar à Tela de Início**, abre em tela cheia e funciona offline.
 
