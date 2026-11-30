@@ -58,6 +58,8 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .info { display: flex; flex-direction: column; min-width: 0; }
 .info .diff { font-weight: 700; font-size: 17px; }
 .info .meta { color: var(--muted); font-size: 13px; }
+.clock { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.clock small { color: var(--muted); font-size: 12px; font-weight: 600; }
 .timer { font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 600; }
 .new { background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 9px 16px; border-radius: 999px; }
 .new:active { filter: brightness(.92); }
@@ -147,7 +149,7 @@ dialog h2 { margin: 0 0 14px; font-size: 20px; }
       <span class="diff" id="diff">Sudoku do Ik</span>
       <span class="meta" id="meta"></span>
     </div>
-    <span class="timer" id="timer">00:00</span>
+    <div class="clock"><small>Tempo</small><span class="timer" id="timer">00:00</span></div>
     <button class="new" id="newBtn">Novo jogo</button>
   </header>
 
