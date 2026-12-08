@@ -4,9 +4,9 @@
   // todo jogo é resolvível só com lógica, usando no máximo as técnicas do nível (ver sudoku-core.js)
   const DIFFS = [
     { id: "facil", name: "Fácil", sub: "Só números únicos" },
-    { id: "normal", name: "Normal", sub: "Pares e candidatos travados" },
-    { id: "dificil", name: "Difícil", sub: "Trios e X-Wing" },
-    { id: "muito", name: "Muito difícil", sub: "Swordfish e XY-Wing" },
+    { id: "normal", name: "Médio", sub: "Como o fácil, com menos números" },
+    { id: "dificil", name: "Difícil", sub: "Comparar linhas e colunas" },
+    { id: "muito", name: "Extremo", sub: "X-Wing, Swordfish, XY-Wing…" },
   ];
   const $ = (id) => document.getElementById(id);
 
@@ -17,6 +17,7 @@
   data.settings = Object.assign({ errors: true, same: true }, data.settings);
   data.best = data.best || {};
   data.pool = data.pool || {};  // um jogo pronto de cada nível: "Novo jogo" sai na hora
+  if (data.poolV !== 2) { data.pool = {}; data.poolV = 2; }  // níveis mudaram: descarta jogos prontos antigos
   const OLD = { medio: "normal", expert: "muito" };                 // nomes da primeira versão
   for (const [a, b] of Object.entries(OLD)) {
     if (data.best[a] != null && data.best[b] == null) data.best[b] = data.best[a];

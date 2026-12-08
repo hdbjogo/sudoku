@@ -1,6 +1,6 @@
 // Offline: guarda os arquivos do app. Abre do cache na hora e atualiza por trás quando há internet
 // (a versão nova aparece na próxima vez que abrir). Mude CACHE ao trocar a lista de arquivos.
-const CACHE = "sudoku-v4";
+const CACHE = "sudoku-v5";
 const FILES = ["./", "index.html", "app.js", "sudoku-core.js", "worker.js", "manifest.webmanifest",
                "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 

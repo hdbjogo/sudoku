@@ -255,29 +255,43 @@
     return { solved: !g.includes(0), grid: g, level, first };
   }
 
-  // configuração de cada nível: técnica mais difícil permitida/exigida e mínimo de pistas
+  // configuração de cada nível: técnica mais difícil permitida (level), técnica que o jogo tem que
+  // exigir (need), mínimo de pistas e se pode tirar números fora da simetria (mais buraco = mais difícil)
+  //  Fácil   — só únicos, bastante número
+  //  Médio   — só únicos também, mas com menos números
+  //  Difícil — precisa comparar linha/coluna com quadrado (candidatos travados) e pares
+  //  Extremo — trios, X-Wing, Swordfish, XY-Wing...
   const LEVELS = {
-    facil:   { level: 1, minClues: 38 },
-    normal:  { level: 2, minClues: 28 },
-    dificil: { level: 3, minClues: 22 },
-    muito:   { level: 4, minClues: 20 },
+    facil:   { level: 1, need: 1, minClues: 36, free: false },
+    normal:  { level: 1, need: 1, minClues: 30, free: true },
+    dificil: { level: 2, need: 2, minClues: 24, free: true },
+    muito:   { level: 4, need: 3, minClues: 20, free: true },
   };
 
   /** Uma tentativa: grade nova, tira números enquanto o jogo continuar com solução única
    *  E resolvível só com lógica até o nível pedido. */
-  function dig(maxLevel, minClues, rand) {
+  function dig(L, rand) {
     const solution = search(new Array(81).fill(0), 1, rand).solution;
     const g = solution.slice();
     let left = 81;
     const tryRemove = (cells) => {
       const old = cells.map((i) => g[i]);
       cells.forEach((i) => (g[i] = 0));
-      if (left - cells.length >= minClues && logicSolve(g, maxLevel).solved) left -= cells.length;
+      if (left - cells.length >= L.minClues && logicSolve(g, L.level).solved) left -= cells.length;
       else cells.forEach((i, k) => (g[i] = old[k]));
     };
     for (const i of shuffle([...Array(41).keys()], rand)) tryRemove(i === 40 ? [40] : [i, 80 - i]);  // simétrico
-    if (maxLevel > 1) for (const i of shuffle([...Array(81).keys()], rand)) if (g[i]) tryRemove([i]);
-    return { puzzle: g, solution, level: logicSolve(g, maxLevel).level, clues: left };
+    if (L.free) for (const i of shuffle([...Array(81).keys()], rand)) if (g[i]) tryRemove([i]);
+    return { puzzle: g, solution, level: logicSolve(g, L.level).level, clues: left };
+  }
+
+  /** Conferência final, independente do gerador: o jogo tem exatamente uma solução (busca completa)
+   *  e a lógica do nível, sem chutar, chega nessa mesma solução. */
+  function verify(p, maxLevel) {
+    const s = search(p.puzzle, 2);
+    if (s.count !== 1 || s.solution.join() !== p.solution.join()) return false;
+    const l = logicSolve(p.puzzle, maxLevel);
+    return l.solved && l.grid.join() === p.solution.join();
   }
 
   /** Gera {puzzle, solution, level} do nível pedido ("facil" | "normal" | "dificil" | "muito").
@@ -287,14 +301,15 @@
     const t0 = Date.now();
     let best = null;
     do {
-      const r = dig(L.level, L.minClues, rand);
+      const r = dig(L, rand);
+      if (!verify(r, L.level)) continue;              // nunca entrega jogo que não fecha só com lógica
       if (!best || r.level > best.level || (r.level === best.level && r.clues < best.clues)) best = r;
-      if (best.level >= L.level) break;
-    } while (Date.now() - t0 < budgetMs);
+      if (best.level >= L.need) break;
+    } while (Date.now() - t0 < budgetMs || !best);
     return best;
   }
 
-  const api = { generate, search, logicSolve, LEVELS, TECH, PEERS, BOX };
+  const api = { generate, verify, search, logicSolve, LEVELS, TECH, PEERS, BOX };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SudokuCore = api;
 })(this);
